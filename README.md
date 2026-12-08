@@ -6,12 +6,12 @@ Shoplist is market intelligence for the Shopify ecosystem. Find stores by countr
 
 [n8n](https://n8n.io/) is a [fair-code licensed](https://docs.n8n.io/sustainable-use-license/) workflow automation platform.
 
-[Installation](#installation)
-[Operations](#operations)
-[Credentials](#credentials)
-[Compatibility](#compatibility)
-[Usage](#usage)
-[Resources](#resources)
+[Installation](#installation)  
+[Operations](#operations)  
+[Credentials](#credentials)  
+[Compatibility](#compatibility)  
+[Usage](#usage)  
+[Resources](#resources)  
 [Version history](#version-history)
 
 ## Installation
@@ -25,7 +25,7 @@ On self-hosted n8n, go to **Settings > Community Nodes**, select **Install**, an
 **Store**
 
 - **Search**: find Shopify stores that match your filters, such as countries, categories, apps, traffic tiers, Shopify Plus, and public email or phone. Returns one item per store.
-- **Search by App**: find the Shopify stores that run an app. Takes the same filters. Returns one item per store.
+- **Search by App**: find the Shopify stores that run an app. Takes the same filters except **Apps**. Returns one item per store.
 - **Count**: count the stores that match your filters, without returning them.
 - **Get**: get one store by domain, Shoplist store ID or storefront URL.
 - **Enrich Domains**: look up to 100 domains or storefront URLs at once. Returns one item per domain with its outcome.
@@ -50,6 +50,8 @@ Operations that return stores or apps have **Simplify**, which is on by default.
 3. Give the key the scopes of the operations you use: `stores:read` for Store operations, `apps:read` for App operations and for app handles in filters, `contacts:search` for Contact > Search, and `contacts:reveal` for Contact > Reveal.
 4. In n8n, create a **Shoplist API** credential and paste the key. n8n tests the key when you save the credential.
 
+The node signs in with an API key only. Shoplist's OAuth sign-in is open only to partner apps that Shoplist registers, so n8n users have no way to get the client ID and secret that an OAuth2 credential needs.
+
 ## Compatibility
 
 Requires n8n 1.123.0 or later. Tested with n8n 1.123.0 and n8n 3.5.4.
@@ -69,6 +71,52 @@ The node returns one item per store. With **Simplify** on, each item looks like 
 
 ```json
 SAMPLE_OUTPUT
+```
+
+To try it, copy this workflow and paste it into an empty n8n canvas, then select your **Shoplist API** credential in the Shoplist node:
+
+```json
+{
+	"name": "Shoplist: US stores that use Klaviyo",
+	"nodes": [
+		{
+			"parameters": {},
+			"name": "When clicking 'Execute workflow'",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 0]
+		},
+		{
+			"parameters": {
+				"resource": "store",
+				"operation": "search",
+				"limit": 3,
+				"filters": {
+					"apps": ["klaviyo-email-marketing"],
+					"countries": ["US"]
+				},
+				"options": {}
+			},
+			"name": "Shoplist",
+			"type": "n8n-nodes-shoplist.shoplist",
+			"typeVersion": 1,
+			"position": [220, 0]
+		}
+	],
+	"connections": {
+		"When clicking 'Execute workflow'": {
+			"main": [
+				[
+					{
+						"node": "Shoplist",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	}
+}
 ```
 
 To get every matching store, turn on **Return All**. Each store returned counts toward your Shoplist store credits, so use **Count** first to see how many stores match.

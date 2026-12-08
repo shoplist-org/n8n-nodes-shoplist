@@ -214,7 +214,7 @@ export function readRevealInput(context: IExecuteFunctions, itemIndex: number): 
 			context,
 			itemIndex,
 			"'Contact IDs' needs 1 to 10 different contact IDs",
-			"Enter 1 to 10 different contact IDs from 'Search contacts' in 'Contact IDs'.",
+			"Enter 1 to 10 different contact IDs from the Contact 'Search' operation in 'Contact IDs'.",
 		);
 	}
 	const maxCredits = Number(context.getNodeParameter('maxCredits', itemIndex, 0));

@@ -326,7 +326,7 @@ export class Shoplist implements INodeType {
 				default: [],
 				required: true,
 				placeholder: 'e.g. 07a00000-0000-4000-8000-000000000006',
-				description: "1 to 10 contact IDs from the 'Search contacts' operation",
+				description: "1 to 10 contact IDs from the Contact 'Search' operation",
 				displayOptions: { show: { resource: ['contact'], operation: ['reveal'] } },
 			},
 			{
@@ -354,7 +354,7 @@ export class Shoplist implements INodeType {
 			},
 			{
 				displayName:
-					'Each store returned counts toward your Shoplist store credits. Return All can use many of them on a broad search, so narrow it with Filters first.',
+					"Each store returned counts toward your Shoplist store credits. 'Return All' can use many of them on a broad search, so narrow it with 'Filters' first.",
 				name: 'returnAllNotice',
 				type: 'notice',
 				default: '',
@@ -411,7 +411,7 @@ export class Shoplist implements INodeType {
 						type: 'json',
 						default: '{}',
 						description:
-							'A Shoplist filter object for filters that have no field here, such as {"currencies": ["USD"]}. The other filters in this list take priority. See https://shoplist.co/docs.',
+							'A Shoplist filter object for filters that have no field here, such as {"currencies": ["USD"]}. The other filters in this list take priority. See the <a href="https://shoplist.co/docs" target="_blank">Shoplist API documentation</a>.',
 					},
 					{
 						displayName: 'Apps',
@@ -420,6 +420,7 @@ export class Shoplist implements INodeType {
 						typeOptions: { multipleValues: true, multipleValueButtonText: 'Add App' },
 						default: [],
 						placeholder: 'e.g. klaviyo-email-marketing',
+						displayOptions: { hide: { '/operation': ['searchByApp'] } },
 						description:
 							'Stores must run at least one of these apps. Enter Shopify App Store handles, App Store URLs or Shoplist app IDs.',
 					},
