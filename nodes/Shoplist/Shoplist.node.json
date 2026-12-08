@@ -1,0 +1,10 @@
+{
+	"node": "n8n-nodes-shoplist.shoplist",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Sales"],
+	"resources": {
+		"credentialDocumentation": [{ "url": "https://shoplist.co/docs/quickstart" }],
+		"primaryDocumentation": [{ "url": "https://shoplist.co/docs" }]
+	}
+}

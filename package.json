@@ -1,0 +1,58 @@
+{
+  "name": "n8n-nodes-shoplist",
+  "version": "0.3.0",
+  "description": "Find Shopify stores, apps and contacts with Shoplist",
+  "license": "MIT",
+  "homepage": "https://shoplist.co/docs",
+  "keywords": [
+    "n8n-community-node-package",
+    "shoplist",
+    "shopify"
+  ],
+  "author": {
+    "name": "Shoplist",
+    "email": "support@shoplist.co"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shoplist-org/n8n-nodes-shoplist.git"
+  },
+  "bugs": {
+    "url": "https://github.com/shoplist-org/n8n-nodes-shoplist/issues"
+  },
+  "scripts": {
+    "build": "n8n-node build",
+    "build:watch": "tsc --watch",
+    "dev": "n8n-node dev",
+    "lint": "n8n-node lint",
+    "lint:fix": "n8n-node lint --fix",
+    "release": "n8n-node release",
+    "prepublishOnly": "n8n-node prerelease",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.test.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/ShoplistApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Shoplist/Shoplist.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@n8n/node-cli": "1.5.4",
+    "eslint": "9.39.4",
+    "prettier": "3.8.3",
+    "release-it": "21.2.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}
