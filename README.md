@@ -70,7 +70,18 @@ Requires n8n 1.123.0 or later. Tested with n8n 1.123.0 and n8n 3.5.4.
 The node returns one item per store. With **Simplify** on, each item looks like this:
 
 ```json
-SAMPLE_OUTPUT
+{
+	"id": "94b68b94-8ed5-4280-b32b-039c5a940a8c",
+	"domain": "kyliecosmetics.com",
+	"name": "Kylie Cosmetics",
+	"url": "https://kyliecosmetics.com",
+	"status": "open",
+	"category": "Health & Beauty",
+	"country": "US",
+	"traffic_rank_tier": "Top 500k",
+	"estimated_annual_revenue": "$20M–$50M",
+	"app_count": 15
+}
 ```
 
 To try it, copy this workflow and paste it into an empty n8n canvas, then select your **Shoplist API** credential in the Shoplist node:
