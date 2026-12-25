@@ -4,11 +4,12 @@ import type {
 	IHttpRequestMethods,
 	ILoadOptionsFunctions,
 	INode,
+	IPollFunctions,
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, sleep } from 'n8n-workflow';
 
-export type ShoplistContext = IExecuteFunctions | ILoadOptionsFunctions;
+export type ShoplistContext = IExecuteFunctions | ILoadOptionsFunctions | IPollFunctions;
 
 export const SHOPLIST_API_URL = 'https://api.shoplist.co';
 
@@ -19,6 +20,8 @@ const MAX_RETRIES = 2;
 const MAX_RETRY_DELAY_MS = 30_000;
 
 export interface ShoplistRequestOptions {
+	/** Query parameters. */
+	qs?: IDataObject;
 	body?: IDataObject;
 	/** Sent as Idempotency-Key, so a retried request never charges twice. */
 	idempotencyKey?: string;
@@ -56,7 +59,7 @@ function retryDelay(response: FullResponse): number | undefined {
 }
 
 const scopeHelp =
-	"Give the API key the scope this operation needs: 'stores:read' for stores, 'apps:read' for apps, 'contacts:search' to search contacts and 'contacts:reveal' to reveal them.";
+	"Give the API key the scope this operation needs: 'stores:read' for stores, 'lists:read' for lists and the Shoplist Trigger, 'apps:read' for apps, 'contacts:search' to search contacts and 'contacts:reveal' to reveal them.";
 
 /** What to tell the user, by Shoplist problem code. The message says what happened; the description says what to do. */
 const guidance: Record<string, { message?: string; description: string }> = {
@@ -72,7 +75,7 @@ const guidance: Record<string, { message?: string; description: string }> = {
 	},
 	allowance_exceeded: {
 		description:
-			"The team that owns the API key has used its store allowance for this period. Lower 'Limit', or upgrade the Shoplist plan.",
+			"The team that owns the API key has used its store allowance for this period. Upgrade the Shoplist plan, or lower 'Limit' in operations that have it.",
 	},
 	insufficient_credits: {
 		description: 'Add credits to the team in Shoplist, or lower the number of contacts to reveal.',
@@ -90,7 +93,7 @@ const guidance: Record<string, { message?: string; description: string }> = {
 	},
 	not_found: {
 		description:
-			"Check the value in 'Store' or 'App'. Shoplist may not track this store or app yet.",
+			"Check the value in 'Store', 'App' or 'List'. Shoplist may not track this store or app yet, and a list must be one the owner of the API key can open.",
 	},
 	invalid_request: {
 		description: 'Check the parameters of the node and run it again.',
@@ -180,7 +183,7 @@ export async function shoplistRequest<T>(
 	this: ShoplistContext,
 	method: IHttpRequestMethods,
 	path: string,
-	{ body, idempotencyKey, itemIndex }: ShoplistRequestOptions = {},
+	{ qs, body, idempotencyKey, itemIndex }: ShoplistRequestOptions = {},
 ): Promise<T> {
 	const headers: IDataObject = {
 		Accept: 'application/json, application/problem+json',
@@ -193,6 +196,7 @@ export async function shoplistRequest<T>(
 			method,
 			url: `${SHOPLIST_API_URL}${path}`,
 			headers,
+			...(qs ? { qs } : {}),
 			body,
 			json: true,
 			returnFullResponse: true,

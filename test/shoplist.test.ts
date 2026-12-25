@@ -9,6 +9,7 @@ import { Shoplist } from '../nodes/Shoplist/Shoplist.node';
 interface Call {
 	method: string;
 	url: string;
+	qs?: IDataObject;
 	body?: IDataObject;
 	headers: IDataObject;
 }
@@ -34,6 +35,7 @@ function harness(parameters: IDataObject[], replies: Reply[], continueOnFail = f
 		calls.push({
 			method: String(options.method),
 			url: String(options.url),
+			...(options.qs ? { qs: options.qs as IDataObject } : {}),
 			body: options.body as IDataObject | undefined,
 			headers: options.headers as IDataObject,
 		});
@@ -54,6 +56,7 @@ function harness(parameters: IDataObject[], replies: Reply[], continueOnFail = f
 		getNodeParameter: (name: string, index: number, fallback?: unknown) =>
 			parameters[index][name] ?? fallback,
 		getNode: () => ({ name: 'Shoplist', type: 'n8n-nodes-shoplist.shoplist', typeVersion: 1 }),
+		getTimezone: () => 'America/New_York',
 		continueOnFail: () => continueOnFail,
 	} as unknown as IExecuteFunctions;
 	return { context, calls, remaining: queue };
@@ -410,6 +413,105 @@ describe('app and contact operations', () => {
 				[],
 			),
 		).rejects.toThrow("'Contact IDs' needs 1 to 10 different contact IDs");
+	});
+});
+
+describe('list operations', () => {
+	const list = '0f8f7a52-6a0e-4a53-9f0b-0d7c1f6f2b11';
+	const entry = {
+		object: 'list_store',
+		reason: 'Dropped Example Reviews',
+		reason_at: '2026-12-23T18:00:00Z',
+		joined_at: '2026-12-24T12:00:00.123456Z',
+		status: 'contacted',
+		note: 'Call Monday',
+		store: {
+			object: 'store',
+			id: 's1',
+			domain: 'shop.example',
+			status: 'open',
+			contact_channels: { primary_email: 'hello@shop.example', primary_phone: null },
+		},
+	};
+
+	it('Get Many pages through the lists', async () => {
+		const { output, calls } = await run(
+			[{ resource: 'list', operation: 'getAll', returnAll: true }],
+			[page([{ id: 'l1' }], 'c1'), page([{ id: 'l2' }], null)],
+		);
+		expect(calls).toMatchObject([
+			{ method: 'GET', url: 'https://api.shoplist.co/v1/lists', qs: { limit: 100 } },
+			{ qs: { limit: 100, cursor: 'c1' } },
+		]);
+		expect(output.map((item) => item.json.id)).toEqual(['l1', 'l2']);
+	});
+
+	it('Get Stores reads a pasted list URL and puts the list fields beside the store', async () => {
+		const parameters = {
+			resource: 'list',
+			operation: 'getStores',
+			list: { mode: 'url', value: `https://app.shoplist.co/store-lists/${list}?view=all` },
+			limit: 5,
+		};
+		const { output, calls } = await run(
+			[parameters, { ...parameters, simplify: false }],
+			[page([entry], null), page([entry], null)],
+		);
+		expect(calls[0]).toMatchObject({
+			method: 'GET',
+			url: `https://api.shoplist.co/v1/lists/${list}/stores`,
+		});
+		expect(calls[0].qs).toEqual({
+			limit: 5,
+			include: 'location,company,traffic,apps,contact_channels',
+		});
+		const onList = {
+			reason: 'Dropped Example Reviews',
+			reason_at: '2026-12-23T18:00:00Z',
+			joined_at: '2026-12-24T12:00:00.123456Z',
+			list_status: 'contacted',
+			note: 'Call Monday',
+		};
+		expect(output[0].json).toMatchObject({
+			id: 's1',
+			status: 'open',
+			email: 'hello@shop.example',
+			phone: null,
+			...onList,
+		});
+		expect(output[1].json).toEqual({ ...entry.store, ...onList });
+	});
+
+	it.each([
+		['2026-12-24T12:00:00.123456Z', '2026-12-24T12:00:00.123456Z'],
+		['2026-12-24T12:00:00', '2026-12-24T17:00:00.000Z'],
+		['2026-12-24T12:00:00+02:00', '2026-12-24T10:00:00.000Z'],
+	])('Get Stores sends Joined After %s as %s', async (joinedAfter, sent) => {
+		const { calls } = await run(
+			[
+				{
+					resource: 'list',
+					operation: 'getStores',
+					list: { mode: 'id', value: list },
+					options: { joinedAfter },
+				},
+			],
+			[page([], null)],
+		);
+		expect(calls[0].qs?.joined_after).toBe(sent);
+	});
+
+	it('names the parameter that needs a value', async () => {
+		const getStores = { resource: 'list', operation: 'getStores' };
+		await expect(run([{ ...getStores, list: { mode: 'list', value: '' } }], [])).rejects.toThrow(
+			"'List' does not contain a Shoplist list",
+		);
+		await expect(
+			run(
+				[{ ...getStores, list: { mode: 'id', value: list }, options: { joinedAfter: 'soon' } }],
+				[],
+			),
+		).rejects.toThrow("'Joined After' is not a date and time");
 	});
 });
 

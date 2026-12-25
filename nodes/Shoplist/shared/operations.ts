@@ -9,6 +9,7 @@ import {
 	getApp,
 	getStore,
 	listAppStores,
+	listLists,
 	revealContacts,
 	searchContacts,
 	searchStores,
@@ -19,13 +20,16 @@ import {
 	readApp,
 	readContactFilters,
 	readDomains,
+	readJoinedAfter,
 	readLimit,
+	readListId,
 	readRevealInput,
 	readStore,
 	readStoreFilters,
 } from './inputs';
+import { DEFAULT_STORE_GROUPS, readListStores } from './lists';
 import { shoplistRequestAllItems } from './pagination';
-import { simplifyApp, simplifyEnrichment, simplifyStore } from './simplify';
+import { listStoreRecord, simplifyApp, simplifyEnrichment, simplifyStore } from './simplify';
 
 /** App handles resolved to Shoplist app IDs during one execution. */
 export type AppIdCache = Map<string, string>;
@@ -125,6 +129,35 @@ export async function runOperation(
 	if (resource === 'app' && operation === 'get') {
 		const { data } = await getApp.call(context, readApp(context, itemIndex), itemIndex);
 		return [simplifyOn(context, itemIndex) ? simplifyApp(data) : data];
+	}
+
+	if (resource === 'list') {
+		switch (operation) {
+			case 'getAll':
+				return shoplistRequestAllItems.call(
+					context,
+					itemIndex,
+					async (cursor, pageSize) =>
+						listLists.call(context, { limit: pageSize, ...(cursor ? { cursor } : {}) }, itemIndex),
+					PAGE_SIZE.lists,
+					readLimit(context, itemIndex),
+				);
+			case 'getStores': {
+				const list = readListId(context, context.getNodeParameter('list', itemIndex), itemIndex);
+				const simplify = simplifyOn(context, itemIndex);
+				const entries = await readListStores.call(
+					context,
+					list,
+					{
+						groups: DEFAULT_STORE_GROUPS,
+						joinedAfter: readJoinedAfter(context, itemIndex),
+						limit: readLimit(context, itemIndex),
+					},
+					itemIndex,
+				);
+				return entries.map((entry) => listStoreRecord(entry, simplify));
+			}
+		}
 	}
 
 	if (resource === 'contact') {

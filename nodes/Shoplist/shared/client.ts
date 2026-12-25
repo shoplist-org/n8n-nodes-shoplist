@@ -31,8 +31,25 @@ export interface AppSearchRequest extends ListRequest {
 	query?: string;
 }
 
+export interface ListStoresRequest extends ListRequest {
+	joined_after?: string;
+	/** Store groups, separated by commas. */
+	include?: string;
+}
+
+/** One store on a list: why and when it joined, the team's status and note, and the store record. */
+export interface ListStore extends IDataObject {
+	reason: string | null;
+	reason_at: string | null;
+	/** UTC time with microseconds, or null for a store the list does not count as new. */
+	joined_at: string | null;
+	status: string;
+	note: string | null;
+	store: IDataObject;
+}
+
 /** Largest page each list endpoint accepts. */
-export const PAGE_SIZE = { stores: 100, contacts: 50, apps: 100 } as const;
+export const PAGE_SIZE = { stores: 100, contacts: 50, apps: 100, lists: 100 } as const;
 
 /** Encodes one URL path segment. Callers reject empty, '.' and '..' values first. */
 function pathSegment(value: string): string {
@@ -140,6 +157,28 @@ export async function revealContacts(
 		idempotencyKey,
 		itemIndex,
 	});
+}
+
+export async function listLists(
+	this: ShoplistContext,
+	qs: ListRequest,
+	itemIndex?: number,
+): Promise<Page> {
+	return (shoplistRequest<Page>).call(this, 'GET', '/v1/lists', { qs, itemIndex });
+}
+
+export async function listListStores(
+	this: ShoplistContext,
+	list: string,
+	qs: ListStoresRequest,
+	itemIndex?: number,
+): Promise<Page<ListStore>> {
+	return (shoplistRequest<Page<ListStore>>).call(
+		this,
+		'GET',
+		`/v1/lists/${pathSegment(list)}/stores`,
+		{ qs, itemIndex },
+	);
 }
 
 export async function getTaxonomy(

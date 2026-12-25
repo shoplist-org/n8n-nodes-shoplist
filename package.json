@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-shoplist",
-  "version": "0.3.0",
-  "description": "Find Shopify stores, apps and contacts with Shoplist",
+  "version": "0.4.0",
+  "description": "Find Shopify stores, apps and contacts with Shoplist, and start workflows when stores join your lists",
   "license": "MIT",
   "homepage": "https://shoplist.co/docs",
   "keywords": [
@@ -41,7 +41,8 @@
       "dist/credentials/ShoplistApi.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/Shoplist/Shoplist.node.js"
+      "dist/nodes/Shoplist/Shoplist.node.js",
+      "dist/nodes/Shoplist/ShoplistTrigger.node.js"
     ]
   },
   "devDependencies": {
