@@ -1,5 +1,7 @@
 import type { IDataObject } from 'n8n-workflow';
 
+import type { ListStore } from './client';
+
 function group(record: IDataObject, name: string): IDataObject {
 	const value = record[name];
 	return value && typeof value === 'object' && !Array.isArray(value) ? (value as IDataObject) : {};
@@ -28,6 +30,30 @@ export function simplifyStore(store: IDataObject): IDataObject {
 		traffic_rank_tier: group(store, 'traffic').rank_tier ?? null,
 		estimated_annual_revenue: revenueLabel(store),
 		app_count: appCount(store),
+	};
+}
+
+/**
+ * One store on a list as one flat record: the store's own fields, then why and when it
+ * joined. The store already has a `status`, open or closed, so the team's is `list_status`.
+ * Simplified stores keep their main public email and phone, which sales tools need.
+ */
+export function listStoreRecord(entry: ListStore, simplify: boolean): IDataObject {
+	const { store, reason, reason_at, joined_at, status, note } = entry;
+	const channels = group(store, 'contact_channels');
+	return {
+		...(simplify
+			? {
+					...simplifyStore(store),
+					email: channels.primary_email ?? null,
+					phone: channels.primary_phone ?? null,
+				}
+			: store),
+		reason,
+		reason_at,
+		joined_at,
+		list_status: status,
+		note,
 	};
 }
 

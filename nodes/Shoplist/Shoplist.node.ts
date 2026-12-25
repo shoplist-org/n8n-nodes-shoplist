@@ -12,6 +12,7 @@ import type {
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import { PAGE_SIZE, getTaxonomy, searchApps } from './shared/client';
+import { listLocator, searchLists } from './shared/lists';
 import { runOperation, type AppIdCache } from './shared/operations';
 
 /**
@@ -27,7 +28,7 @@ export class Shoplist implements INodeType {
 		group: ['input'],
 		version: 1,
 		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-		description: 'Find Shopify stores, apps and contacts with Shoplist',
+		description: 'Find Shopify stores, apps, contacts and lists with Shoplist',
 		defaults: { name: 'Shoplist' },
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
@@ -42,6 +43,7 @@ export class Shoplist implements INodeType {
 				options: [
 					{ name: 'App', value: 'app' },
 					{ name: 'Contact', value: 'contact' },
+					{ name: 'List', value: 'list' },
 					{ name: 'Store', value: 'store' },
 				],
 				default: 'store',
@@ -123,6 +125,35 @@ export class Shoplist implements INodeType {
 					},
 				],
 				default: 'search',
+			},
+
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['list'] } },
+				options: [
+					{
+						name: 'Get Many',
+						value: 'getAll',
+						action: 'Get many lists',
+						description: 'Get the store lists you can open in Shoplist',
+					},
+					{
+						name: 'Get Stores',
+						value: 'getStores',
+						action: 'Get stores on a list',
+						description: 'Get the stores on a list, with why and when each one joined',
+					},
+				],
+				default: 'getAll',
+			},
+
+			// List → Get Stores
+			{
+				...listLocator,
+				displayOptions: { show: { resource: ['list'], operation: ['getStores'] } },
 			},
 
 			// Store → Get
@@ -341,7 +372,7 @@ export class Shoplist implements INodeType {
 				displayOptions: { show: { resource: ['contact'], operation: ['reveal'] } },
 			},
 
-			// Paging for Store → Search, Store → Search by App and Contact → Search
+			// Paging for Store → Search, Store → Search by App, Contact → Search and both List operations
 			{
 				displayName: 'Return All',
 				name: 'returnAll',
@@ -349,7 +380,10 @@ export class Shoplist implements INodeType {
 				default: false,
 				description: 'Whether to return all results or only up to a given limit',
 				displayOptions: {
-					show: { resource: ['store', 'contact'], operation: ['search', 'searchByApp'] },
+					show: {
+						resource: ['store', 'contact', 'list'],
+						operation: ['search', 'searchByApp', 'getAll', 'getStores'],
+					},
 				},
 			},
 			{
@@ -363,6 +397,16 @@ export class Shoplist implements INodeType {
 				},
 			},
 			{
+				displayName:
+					"Each store counts once per billing period toward your Shoplist store allowance. To read only the stores that joined lately, add 'Joined After' under 'Options'.",
+				name: 'returnAllListNotice',
+				type: 'notice',
+				default: '',
+				displayOptions: {
+					show: { resource: ['list'], operation: ['getStores'], returnAll: [true] },
+				},
+			},
+			{
 				displayName: 'Limit',
 				name: 'limit',
 				type: 'number',
@@ -371,8 +415,8 @@ export class Shoplist implements INodeType {
 				description: 'Max number of results to return',
 				displayOptions: {
 					show: {
-						resource: ['store', 'contact'],
-						operation: ['search', 'searchByApp'],
+						resource: ['store', 'contact', 'list'],
+						operation: ['search', 'searchByApp', 'getAll', 'getStores'],
 						returnAll: [false],
 					},
 				},
@@ -388,8 +432,8 @@ export class Shoplist implements INodeType {
 					'Whether to return a simplified version of the response instead of the raw data',
 				displayOptions: {
 					show: {
-						resource: ['store', 'app'],
-						operation: ['search', 'searchByApp', 'get', 'enrich'],
+						resource: ['store', 'app', 'list'],
+						operation: ['search', 'searchByApp', 'get', 'enrich', 'getStores'],
 					},
 				},
 			},
@@ -550,6 +594,25 @@ export class Shoplist implements INodeType {
 					},
 				],
 			},
+
+			// Options for List → Get Stores
+			{
+				displayName: 'Options',
+				name: 'options',
+				type: 'collection',
+				placeholder: 'Add option',
+				default: {},
+				displayOptions: { show: { resource: ['list'], operation: ['getStores'] } },
+				options: [
+					{
+						displayName: 'Joined After',
+						name: 'joinedAfter',
+						type: 'dateTime',
+						default: '',
+						description: 'Return only the stores that joined the list after this time',
+					},
+				],
+			},
 		],
 	};
 
@@ -561,6 +624,7 @@ export class Shoplist implements INodeType {
 			},
 		},
 		listSearch: {
+			searchLists,
 			async searchApps(
 				this: ILoadOptionsFunctions,
 				filter?: string,

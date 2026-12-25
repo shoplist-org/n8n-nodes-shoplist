@@ -1,21 +1,22 @@
-import type { IDataObject, IExecuteFunctions } from 'n8n-workflow';
+import type { IDataObject } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
 
 import type { Page } from './client';
+import type { ShoplistContext } from './transport';
 
 /**
  * Follows Shoplist's next_cursor until the API has no more pages or `limit`
  * records are collected. `limit` is undefined when Return All is on. The cursor
  * never leaves this function: the node returns only the records.
  */
-export async function shoplistRequestAllItems(
-	this: IExecuteFunctions,
-	itemIndex: number,
-	fetchPage: (cursor: string | undefined, pageSize: number) => Promise<Page>,
+export async function shoplistRequestAllItems<T extends IDataObject>(
+	this: ShoplistContext,
+	itemIndex: number | undefined,
+	fetchPage: (cursor: string | undefined, pageSize: number) => Promise<Page<T>>,
 	maxPageSize: number,
 	limit?: number,
-): Promise<IDataObject[]> {
-	const records: IDataObject[] = [];
+): Promise<T[]> {
+	const records: T[] = [];
 	const seenCursors = new Set<string>();
 	let cursor: string | undefined;
 

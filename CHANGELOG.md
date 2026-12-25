@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.0 (2026-12-24)
+
+Start a workflow each time a store joins one of your Shoplist lists. The trigger and the List operations need an API key with the `lists:read` scope. Existing workflows keep working as they are.
+
+### Added
+
+- **Shoplist Trigger** node with the event **New Store on a List**. It sends each new store once, with its public email and phone, why and when it joined, and your team's status and note.
+- **List** resource with **Get Many**, which returns your store lists, and **Get Stores**, which returns the stores on a list, optionally only those that joined after a time.
+- A **List** dropdown that shows how many stores each list holds, so lists that share a name are easy to tell apart.
+
+### Changed
+
+- Shoplist errors about scopes, the store allowance and missing records also cover lists.
+
 ## 0.3.0 (2026-12-08)
 
 First release from this repository, [shoplist-org/n8n-nodes-shoplist](https://github.com/shoplist-org/n8n-nodes-shoplist). Earlier versions were published from `shoplist-org/shoplist-connectors`.

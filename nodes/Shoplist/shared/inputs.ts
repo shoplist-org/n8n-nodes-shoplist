@@ -1,13 +1,17 @@
 import { createHash } from 'crypto';
 import type { IDataObject, IExecuteFunctions, INodeParameterResourceLocator } from 'n8n-workflow';
-import { NodeOperationError } from 'n8n-workflow';
+import { NodeOperationError, tryToParseDateTime } from 'n8n-workflow';
+
+import type { ShoplistContext } from './transport';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_ANYWHERE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+const UTC_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/;
 const APP_STORE_URL = /^(?:https?:\/\/)?apps\.shopify\.com\/([a-z0-9][a-z0-9-]*)/i;
 
 function invalid(
-	context: IExecuteFunctions,
-	itemIndex: number,
+	context: ShoplistContext,
+	itemIndex: number | undefined,
 	message: string,
 	description: string,
 ): NodeOperationError {
@@ -108,6 +112,44 @@ export function readApp(context: IExecuteFunctions, itemIndex: number): string {
 
 export function isShoplistId(value: string): boolean {
 	return UUID.test(value);
+}
+
+/** The list ID in the value of the 'List' resource locator, which holds an ID or a list URL. */
+export function readListId(context: ShoplistContext, locator: unknown, itemIndex?: number): string {
+	const value =
+		locator && typeof locator === 'object'
+			? (locator as INodeParameterResourceLocator).value
+			: locator;
+	const id = UUID_ANYWHERE.exec(String(value ?? ''))?.[0];
+	if (!id) {
+		throw invalid(
+			context,
+			itemIndex,
+			"'List' does not contain a Shoplist list",
+			"Select a list in 'List', or enter the ID or URL of a list in Shoplist.",
+		);
+	}
+	return id.toLowerCase();
+}
+
+/** 'Joined After' as the UTC time Shoplist takes, or undefined when it is not set. */
+export function readJoinedAfter(context: IExecuteFunctions, itemIndex: number): string | undefined {
+	const { joinedAfter } = context.getNodeParameter('options', itemIndex, {}) as IDataObject;
+	if (joinedAfter === undefined || joinedAfter === null || joinedAfter === '') return undefined;
+	// A 'joined_at' from an earlier item keeps its microseconds.
+	if (typeof joinedAfter === 'string' && UTC_TIME.test(joinedAfter)) return joinedAfter;
+	try {
+		return new Date(
+			tryToParseDateTime(joinedAfter, context.getTimezone()).toMillis(),
+		).toISOString();
+	} catch {
+		throw invalid(
+			context,
+			itemIndex,
+			"'Joined After' is not a date and time",
+			'Enter a date and time such as 2026-12-24T12:00:00Z.',
+		);
+	}
 }
 
 function parseAdvancedFilters(

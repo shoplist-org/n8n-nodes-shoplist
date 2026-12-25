@@ -24,7 +24,7 @@ export class ShoplistApi implements ICredentialType {
 			default: '',
 			required: true,
 			description:
-				'A Shoplist API key. Give it the scopes of the operations you use: stores:read, apps:read, contacts:search and contacts:reveal.',
+				'A Shoplist API key. Give it the scopes of the operations you use: stores:read, lists:read, apps:read, contacts:search and contacts:reveal.',
 		},
 	];
 
